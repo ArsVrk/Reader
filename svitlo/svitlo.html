@@ -87,6 +87,7 @@ details.hist .ver:last-child{padding-bottom:14px}
 .fig2{background:var(--panel);border-radius:12px;padding:10px 12px}
 .fig2 b{display:block;font:700 22px Unbounded,sans-serif;white-space:nowrap}
 .fig2 span{font-size:13px;color:var(--mut)}
+.prev{margin:8px 0}.prev summary{cursor:pointer;color:var(--mut);font-size:14px}.prev img{display:block;max-height:70vh;margin-top:6px;border-radius:10px;border:1px solid var(--line)}
 .ed{margin-top:18px;border:1.5px solid var(--ink);border-radius:16px;padding:16px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .tabs .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -315,9 +316,10 @@ function editorHtml(){
   return `<div class="ed"><h3>${S?'Новий варіант графіка':'Факт за день'}${ed.src==='shot'?' · з скріншота':''}</h3>
   <p class="small mut">${S?'Виберіть пензель і торкніться або проведіть по півгодинах. Попередні варіанти залишаться в історії.':'Позначте, коли світло справді було. Факт має перевагу над графіком у статистиці й прогнозі.'}</p>
   <div class="tabs pal">${pal.map(([v,l])=>`<button class="btn sm" data-paint="${v}" aria-pressed="${ed.paint===v}"><i class="s${v==='.'?'u':v}" style="width:14px;height:14px;border-radius:3px;display:inline-block"></i>${l}</button>`).join('')}</div>
+  ${ed.prev?`<details class="prev" open><summary>Скріншот</summary><img src="${ed.prev}" alt="скріншот графіка"></details>`:''}
   <div class="grid" id="grid">${Array.from({length:24},(_,h)=>`<div class="tile"><div class="h">${pad(h)}</div><div class="hv"><i data-i="${h*2}" class="s${ed.d[h*2]==='.'?'u':ed.d[h*2]}"></i><i data-i="${h*2+1}" class="s${ed.d[h*2+1]==='.'?'u':ed.d[h*2+1]}"></i></div></div>`).join('')}</div>
   <div class="row"><label class="f">З<select id="rA">${opts}</select></label><label class="f">До<select id="rB">${opts.replace('value="48"','value="48" selected')}</select></label><button class="btn sm" id="rGo">Заповнити пензлем</button></div>
-  ${S?`<div class="row"><label class="f">Станом на<input type="datetime-local" id="eAt" value="${esc(ed.at)}"></label><label class="f">Оновлено на сайті<input type="text" id="eUpd" value="${esc(ed.upd)}" placeholder="02.12 08:16" style="width:9em"></label><label class="f" style="flex:1 1 14em">Примітка<input type="text" id="eNote" value="${esc(ed.note)}" placeholder="напр. о 7:00 обіцяли світло 9–11:30"></label></div>`:''}
+  ${S?`<div class="row"><label class="f">Графік на дату<input type="date" id="eDate" value="${esc(ed.date||sel)}"></label><label class="f">Станом на<input type="datetime-local" id="eAt" value="${esc(ed.at)}"></label><label class="f">Оновлено на сайті<input type="text" id="eUpd" value="${esc(ed.upd)}" placeholder="02.12 08:16" style="width:9em"></label><label class="f" style="flex:1 1 14em">Примітка<input type="text" id="eNote" value="${esc(ed.note)}" placeholder="напр. о 7:00 обіцяли світло 9–11:30"></label></div>`:''}
   <div class="btns"><button class="btn pri" id="eSave">Зберегти</button><button class="btn" id="eCancel">Скасувати</button></div></div>`;
 }
 let painting=false;
@@ -334,14 +336,14 @@ $('day').addEventListener('click',e=>{
   if(b.dataset.dev){const d=days[sel];d.ev=d.ev.filter(x=>x.t!==b.dataset.dev);saveDay(sel);return}
   if(b.id==='rGo'){const a=+$('rA').value,z=+$('rB').value;for(let i=Math.min(a,z);i<Math.max(a,z);i++)ed.d[i]=ed.paint;keepFields();renderDay();return}
   if(b.id==='eCancel'){ed=null;renderDay();return}
-  if(b.id==='eSave'){keepFields();const d=dayOf(sel),s=ed.d.join('');
+  if(b.id==='eSave'){keepFields();if(ed.mode==='s'&&ed.date&&/^\d{4}-\d\d-\d\d$/.test(ed.date)){sel=ed.date;month=sel.slice(0,7)}const d=dayOf(sel),s=ed.d.join('');
     if(ed.mode==='s'){const ls=latest(d);if(ls===s&&!ed.img){msg('Цей варіант збігається з чинним графіком — нічого не змінено.');ed=null;renderDay();return}
       d.v.push({at:ed.at||nowAt(),upd:ed.upd||'',src:ed.src,s,note:ed.note||'',img:ed.img||'',ts:Date.now()});
       d.v.sort((a,b)=>{const x=atKey(a,sel),y=atKey(b,sel);return x<y?-1:x>y?1:a.ts-b.ts})}
     else d.f=s;
     ed=null;saveDay(sel)}
 });
-function keepFields(){if(!ed||ed.mode!=='s')return;ed.at=$('eAt')?.value||ed.at;ed.upd=$('eUpd')?.value||'';ed.note=$('eNote')?.value||''}
+function keepFields(){if(!ed||ed.mode!=='s')return;ed.date=$('eDate')?.value||ed.date;ed.at=$('eAt')?.value||ed.at;ed.upd=$('eUpd')?.value||'';ed.note=$('eNote')?.value||''}
 
 /* ---------- quick events ---------- */
 async function addEv(v){const t=hhmm(),d=dayOf(today);d.ev=(d.ev||[]).filter(x=>x.t!==t);d.ev.push({t,v});sel=today;month=today.slice(0,7);msg('Зберігаю…');await saveDay(today);if(!$('shotMsg').querySelector('.err'))msg(v?'Записано: світло зникло о '+t:'Записано: світло дали о '+t)}
@@ -356,11 +358,16 @@ const PROMPT=`На зображенні — скріншот сторінки «
 Відповідай лише JSON без пояснень: {"date":"YYYY-MM-DD" або null,"updated":"YYYY-MM-DD HH:MM" або null,"hours":[рівно 24 рядки зі значень "on","off","off1","off2","maybe" для годин 00-01 … 23-24]}`;
 $('shot').addEventListener('change',async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
-  if(!sample){msg('Розпізнавання недоступне в цьому перегляді. Введіть графік вручну.',1);return}
+  const prev=URL.createObjectURL(file);
+  let img='',why='';
+  msg('Отримав скріншот, завантажую…');
+  const up=assets?assets.upload(file).then(a=>{img=a.id}).catch(er=>{why+=' Скріншот не збережено ('+(er&&er.code||'помилка')+').'}):Promise.resolve();
+  let canRead=!!sample;
+  if(sample&&sample.limits){try{const l=await sample.limits();if(!l||!l.images)canRead=false}catch(er){}}
+  const manual=reason=>{openEd('s',null,{src:'shot',img,prev,date:sel});msg(reason+' Скріншот показано поруч із сіткою — перенесіть графік вручну, вкажіть дату й натисніть «Зберегти». Або надішліть скріншот у чат Claude — він внесе його сам.'+why,1)};
+  if(!canRead){await up;manual(sample?'Розпізнавання зображень недоступне в цьому застосунку.':'Розпізнавання недоступне в цьому перегляді.');return}
   $('shotLbl').textContent='Розпізнаю…';msg('Читаю скріншот, зазвичай це займає до хвилини…');
-  let img='';
   try{
-    const up=assets?assets.upload(file).then(a=>img=a.id).catch(()=>{}):null;
     const r=await sample.json(PROMPT,{images:[file],modelTier:'default'});
     await up;
     const H=r&&r.hours;if(!Array.isArray(H)||H.length!==24)throw{code:'parse',message:'не вдалося прочитати таблицю'};
@@ -369,10 +376,10 @@ $('shot').addEventListener('change',async e=>{
     const date=/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:sel;
     sel=date;month=date.slice(0,7);
     const u=/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(r.updated||'')?r.updated:'';
-    openEd('s',s,{src:'shot',img,upd:u?u.slice(8,10)+'.'+u.slice(5,7)+' '+u.slice(11):(r.updated||''),at:u?u.replace(' ','T'):nowAt()});
+    openEd('s',s,{src:'shot',img,prev,date,upd:u?u.slice(8,10)+'.'+u.slice(5,7)+' '+u.slice(11):(r.updated||''),at:u?u.replace(' ','T'):nowAt()});
     renderCal();
-    msg(`Розпізнано графік на ${fmtD(date)}${r.updated?' (оновлено '+r.updated+')':''}. Перевірте клітинки й натисніть «Зберегти».`);
-  }catch(err){msg(err.code==='not_granted'?'Доступ до Claude не надано — введіть графік вручну.':'Не вдалося розпізнати: '+(err.message||err.code||'помилка')+'. Можна ввести вручну.',1)}
+    msg(`Розпізнано графік на ${fmtD(date)}${r.updated?' (оновлено '+r.updated+')':''}. Перевірте клітинки й натисніть «Зберегти».`+why);
+  }catch(err){await up;manual(err&&err.code==='not_granted'?'Доступ до Claude не надано.':'Не вдалося розпізнати ('+(err&&(err.code||err.message)||'помилка')+').')}
   finally{$('shotLbl').textContent='Додати скріншот графіка'}
 });
 
