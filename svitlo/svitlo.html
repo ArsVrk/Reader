@@ -1,0 +1,387 @@
+<title>Світло вдома</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday utility, calm and exact
+   IDEA the DTEK hour sheet turned into a personal logbook: yellow = light, graphite = dark
+   PICTURE a 24-hour dial of today: outer ring the latest schedule, inner ring what really happened, a hand at now
+   COLOUR white / near-black ground, graphite ink, electric yellow for light, graphite for outage, red for changes
+   TYPE Unbounded display + Golos Text
+   LAYOUT laptop: dial left, status + actions right; calendar beside day log; forecast band. phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#15171c,#eef0f3);--mut:light-dark(#5d6470,#9aa2ae);--line:light-dark(#e2e5ea,#2a2e36);--panel:light-dark(#f5f6f8,#1a1d23);--on:#ffd60a;--onInk:#1a1600;--off:light-dark(#2d323c,#59616f);--maybe:light-dark(#b9b39a,#7d7656);--unk:light-dark(#eceef1,#23272e);--chg:#e5332a;--sel:light-dark(#15171c,#ffd60a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:24px}h3{font-size:17px}
+.top{background:var(--on);color:var(--onInk);padding-block:18px 16px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 24px}
+.addr{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-decoration:underline dotted;cursor:pointer;text-align:left}
+.small{font-size:14px}.mut{color:var(--mut)}.top .mut{color:#4a4300}
+.heroGrid{display:grid;gap:28px;align-items:center}
+@media(min-width:760px){.heroGrid{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}
+.dial{position:relative;aspect-ratio:1;max-width:420px;width:100%;margin:0 auto}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.nowState{font-family:Unbounded,sans-serif;font-size:clamp(26px,4vw,38px);line-height:1.1;letter-spacing:-.02em}
+.nowNext{font-size:19px;margin:8px 0 14px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 15px "Golos Text",sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.y{background:var(--on);color:var(--onInk);border-color:var(--on)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px;border-radius:9px}
+.btn[disabled]{opacity:.5;cursor:default}
+.panel{background:var(--panel);border-radius:18px;padding:18px}
+.two{display:grid;gap:24px}
+@media(min-width:980px){.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.calHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wd{font-size:13px;color:var(--mut);text-align:center}
+.cell{border:1.5px solid transparent;background:var(--bg);border-radius:10px;padding:5px 5px 6px;min-height:58px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit;color:inherit;text-align:left}
+.cell.empty{background:none;cursor:default}
+.cell.sel{border-color:var(--sel)}.cell.today .dn{background:var(--on);color:var(--onInk);border-radius:6px;padding:0 4px}
+.dn{font-size:13px;font-weight:600;align-self:flex-start}
+.mini{height:8px;border-radius:3px;background:var(--unk)}
+.cm{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;white-space:nowrap}
+.cm .c{color:var(--chg);font-weight:600}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--unk)}
+.bar i{flex:1}
+.s0{background:var(--on)}.s1{background:var(--off)}.s2{background:var(--maybe)}.su{background:var(--unk)}
+.chg{display:flex;height:4px;margin-top:2px}.chg i{flex:1}.chg .x{background:var(--chg)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:2px}
+.ver{padding:12px 0;border-top:1px solid var(--line)}
+.vh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.vh b{font-weight:600}.vh a{color:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);margin:10px 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:14px 0}
+.fig2{background:var(--panel);border-radius:12px;padding:10px 12px}
+.fig2 b{display:block;font:700 22px Unbounded,sans-serif;white-space:nowrap}
+.fig2 span{font-size:13px;color:var(--mut)}
+.ed{margin-top:18px;border:1.5px solid var(--ink);border-radius:16px;padding:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pal .btn[aria-pressed=true]{outline:3px solid var(--chg);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;touch-action:none;user-select:none;-webkit-user-select:none;margin:12px 0}
+@media(min-width:560px){.grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.tile{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.tile .h{font-size:13px;text-align:center;padding:2px 0;font-variant-numeric:tabular-nums}
+.tile .hv{display:flex;height:30px}.tile .hv i{flex:1;cursor:pointer}.tile .hv i+i{border-left:1px dashed color-mix(in srgb,var(--mut) 50%,transparent)}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin-top:10px}
+label.f{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:3px}
+input,select{font:16px "Golos Text",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:42px;padding:0 10px}
+
+.note{background:var(--panel);border-left:4px solid var(--on);padding:10px 12px;border-radius:8px;margin-top:12px;font-size:15px}
+.err{border-left-color:var(--chg)}
+.fcBars{display:flex;align-items:end;height:150px;gap:1px;border-bottom:1px solid var(--line)}
+.fcBars i{flex:1;background:var(--off);border-radius:2px 2px 0 0;min-height:1px}
+.fcBars i.lo{background:var(--maybe)}
+.fcGrid{display:grid;gap:24px}
+@media(min-width:900px){.fcGrid{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.ev{display:flex;gap:10px;align-items:center;font-size:15px;padding:3px 0}
+.thumb{max-height:64px;border-radius:6px;border:1px solid var(--line);display:block;margin-top:6px}
+[hidden]{display:none!important}
+label.f input{width:100%}
+</style>
+
+<header class="band top"><div class="wrap head">
+  <div><h1>Світло вдома</h1><button class="addr" id="addrBtn">Вказати адресу та чергу</button></div>
+  <div class="small mut" id="store">Завантаження…</div>
+</div>
+<form id="addrForm" class="wrap row" hidden>
+  <label class="f" style="color:inherit">Адреса<input type="text" id="addrIn" placeholder="вул. …, буд. …"></label>
+  <label class="f" style="color:inherit">Черга<input type="text" id="qIn" placeholder="напр. 3.1" style="min-width:5em;width:7em"></label>
+  <button class="btn pri">Зберегти</button>
+</form></header>
+
+<section class="band"><div class="wrap heroGrid">
+  <div class="dial" id="dial" aria-label="Добовий циферблат"></div>
+  <div>
+    <div class="nowState" id="nowState">…</div>
+    <div class="nowNext" id="nowNext"></div>
+    <div class="legend"><span style="--c:var(--on)">світло є</span><span style="--c:var(--off)">немає</span><span style="--c:var(--maybe)">можливе</span><span style="--c:var(--unk)">невідомо</span></div>
+    <div class="small mut">Зовнішнє кільце — останній графік, внутрішнє — як було насправді.</div>
+    <div class="btns">
+      <label class="btn y" for="shot" id="shotLbl">Додати скріншот графіка</label>
+      <input type="file" id="shot" accept="image/*" hidden>
+      <button class="btn" id="evOff">Світло зникло зараз</button>
+      <button class="btn" id="evOn">Світло дали зараз</button>
+    </div>
+    <div id="shotMsg"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div class="panel">
+    <div class="calHead"><button class="btn sm" id="prevM" aria-label="Попередній місяць">‹</button><h3 id="mTitle"></h3><button class="btn sm" id="nextM" aria-label="Наступний місяць">›</button></div>
+    <div class="cal" id="cal"></div>
+    <div class="small mut" style="margin-top:10px">Смужка — доба за останнім графіком. Червоне число — скільки разів графік змінювали.</div>
+  </div>
+  <div id="day"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap" id="fc"></div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const st=i=>i>=48?'24:00':pad(i>>1)+':'+(i%2?'30':'00');
+const nowSlot=()=>{const d=new Date();return d.getHours()*2+(d.getMinutes()>=30?1:0)};
+const hhmm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const MON=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+const MONg=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
+const hrs=n=>(Math.round(n*10)/10).toString().replace('.',',')+' год';
+const fmtD=s=>{const d=pd(s);return d.getDate()+' '+MONg[d.getMonth()]};
+
+let days={},cfg={},db=null,assets=null,sample=null;
+let today=ds(new Date()),sel=today,month=today.slice(0,7);
+let ed=null; // {mode:'s'|'f', d:[48], src, img, upd, at, note, paint}
+let delArm=null;
+
+/* ---------- storage ---------- */
+const LS='svitlo-v1';
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');days=o.days||{};cfg=o.cfg||{}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({days,cfg}))}catch(e){}}
+async function saveDay(date){
+  const d=days[date];
+  if(db){try{d?await db.doc('days/'+date).set(d):await db.doc('days/'+date).delete()}catch(e){msg('Не вдалося зберегти: '+(e.message||e.code),1)}}
+  else lsSave();
+  renderAll();
+}
+async function saveCfg(){if(db){try{await db.doc('config/main').set(cfg)}catch(e){}}else lsSave();renderHead()}
+const dayOf=date=>days[date]||(days[date]={date,v:[],f:'.'.repeat(48),ev:[]});
+
+/* ---------- derived ---------- */
+const latest=d=>d&&d.v&&d.v.length?d.v[d.v.length-1].s:null;
+function fact(d,date){
+  const out=(d&&d.f||'.'.repeat(48)).split('');
+  const ev=(d&&d.ev||[]).slice().sort((a,b)=>a.t<b.t?-1:1);
+  const end=date===today?nowSlot()+1:(date<today?48:0);
+  ev.forEach((e,k)=>{const[h,m]=e.t.split(':').map(Number);const a=h*2+(m>=30?1:0);
+    const b=k+1<ev.length?(()=>{const[h2,m2]=ev[k+1].t.split(':').map(Number);return h2*2+(m2>=30?1:0)})():end;
+    for(let i=a;i<Math.max(b,a+1)&&i<48;i++)if(out[i]==='.')out[i]=String(e.v)});
+  return out.join('');
+}
+const real=(d,date)=>{const s=latest(d),f=fact(d,date);if(!s&&!/[01]/.test(f))return null;return f.split('').map((c,i)=>c!=='.'?c:(s?s[i]:'.')).join('')};
+const offH=s=>s?s.split('').reduce((a,c)=>a+(c==='1'?.5:c==='2'?.25:0),0):0;
+function runs(s){const r=[];for(let i=0;i<48;i++){const c=s[i];if(r.length&&r[r.length-1].v===c)r[r.length-1].b=i+1;else r.push({v:c,a:i,b:i+1})}return r}
+const segs=s=>s.split('').map(c=>`<i class="s${c==='.'?'u':c}"></i>`).join('');
+const COL={'0':'var(--on)','1':'var(--off)','2':'var(--maybe)','.':'var(--unk)'};
+const grad=s=>'linear-gradient(90deg,'+runs(s).map(r=>`${COL[r.v]} ${r.a/48*100}% ${r.b/48*100}%`).join(',')+')';
+const windows=(s,v='1')=>runs(s).filter(r=>r.v===v).map(r=>st(r.a)+'–'+st(r.b));
+
+/* ---------- head / dial ---------- */
+function renderHead(){
+  $('addrBtn').textContent=cfg.addr?(cfg.addr+(cfg.q?' · черга '+cfg.q:'')):'Вказати адресу та чергу';
+  $('store').textContent=db?'Записи зберігаються в артефакті й доступні з будь-якого пристрою':'Записи зберігаються лише в цьому браузері';
+}
+function renderDial(){
+  const d=days[today],s=latest(d),f=fact(d,today),el=$('dial');
+  const W=el.clientWidth||360,c=W/2,R1=c-14,w1=W*.11,R2=R1-w1-6,w2=W*.06;
+  const arc=(r,a,b)=>{const p=t=>[c+r*Math.sin(t/48*2*Math.PI),c-r*Math.cos(t/48*2*Math.PI)];const[x1,y1]=p(a),[x2,y2]=p(b);return`M${x1} ${y1}A${r} ${r} 0 ${b-a>24?1:0} 1 ${x2} ${y2}`};
+  let g='';
+  const ring=(str,r,w)=>runs(str).flatMap(x=>x.b-x.a>24?[{v:x.v,a:x.a,b:x.a+24},{v:x.v,a:x.a+24,b:x.b}]:[x]).forEach(x=>{g+=`<path d="${arc(r,x.a,x.b)}" fill="none" stroke="${COL[x.v]}" stroke-width="${w}"/>`});
+  ring(s||'.'.repeat(48),R1-w1/2,w1);ring(f,R2-w2/2,w2);
+  for(let i=0;i<48;i++){const t=i/48*2*Math.PI;g+=`<line x1="${c+(R1-w1)*Math.sin(t)}" y1="${c-(R1-w1)*Math.cos(t)}" x2="${c+R1*Math.sin(t)}" y2="${c-R1*Math.cos(t)}" stroke="var(--bg)" stroke-width="${i%2?1:2}"/>`}
+  for(let h=0;h<24;h+=3){const t=h/24*2*Math.PI,r=R2-w2-16;g+=`<text x="${c+r*Math.sin(t)}" y="${c-r*Math.cos(t)+5}" text-anchor="middle" font-size="14" fill="var(--mut)">${pad(h)}</text>`}
+  const n=new Date(),tt=(n.getHours()*60+n.getMinutes())/1440*2*Math.PI;
+  g+=`<line x1="${c}" y1="${c}" x2="${c+R1*Math.sin(tt)}" y2="${c-R1*Math.cos(tt)}" stroke="var(--chg)" stroke-width="3" stroke-linecap="round"/><circle cx="${c}" cy="${c}" r="5" fill="var(--chg)"/>`;
+  g+=`<text x="${c}" y="${c+W*.13}" text-anchor="middle" font-family="Unbounded" font-size="${W*.075}" fill="var(--ink)">${hhmm()}</text>`;
+  g+=`<text x="${c}" y="${c+W*.13+22}" text-anchor="middle" font-size="14" fill="var(--mut)">${esc(fmtD(today))}</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${W}">${g}</svg>`;
+  // status
+  const r=real(d,today),i=nowSlot();
+  if(!r){$('nowState').textContent='Немає графіка на сьогодні';$('nowNext').textContent='Додайте скріншот або введіть вручну нижче.';return}
+  const v=r[i],lbl={'0':'Зараз світло є','1':'Зараз світла немає','2':'Зараз можливе відключення','.':'Стан невідомий'}[v];
+  let j=i+1;while(j<48&&r[j]===v)j++;
+  const tm=days[addD(today,1)],r2=latest(tm);
+  let nx='';
+  if(j<48)nx=(r[j]==='1'?'Вимкнуть о ':r[j]==='0'?'Увімкнуть о ':'Далі невідомо з ')+st(j);
+  else{let k=0;if(r2){while(k<48&&r2[k]===v)k++;nx=k<48?((r2[k]==='1'?'Вимкнуть завтра о ':'Увімкнуть завтра о ')+st(k)):'Так до кінця завтрашнього дня'}else nx='Так до кінця доби'}
+  $('nowState').textContent=lbl;$('nowNext').textContent=nx+(s?` · за графіком без світла ${hrs(offH(s))} сьогодні`:'');
+}
+
+/* ---------- calendar ---------- */
+function renderCal(){
+  const[y,m]=month.split('-').map(Number);$('mTitle').textContent=MON[m-1]+' '+y;
+  const first=new Date(y,m-1,1),off=(first.getDay()+6)%7,n=new Date(y,m,0).getDate();
+  let h=WD.map(w=>`<div class="wd">${w}</div>`).join('');
+  for(let k=0;k<off;k++)h+='<div class="cell empty"></div>';
+  for(let k=1;k<=n;k++){const date=`${y}-${pad(m)}-${pad(k)}`,d=days[date],s=latest(d),r=real(d,date);
+    const nv=d&&d.v?d.v.length:0;
+    h+=`<button class="cell${date===sel?' sel':''}${date===today?' today':''}" data-d="${date}"><span class="dn">${k}</span><div class="mini" style="${s?'background:'+grad(s):''}"></div><div class="cm"><span>${r?offH(r).toString().replace('.',','):''}</span>${nv>1?`<span class="c">${nv-1}</span>`:''}</div></button>`}
+  $('cal').innerHTML=h;
+}
+
+/* ---------- day ---------- */
+function renderDay(){
+  const d=days[sel],vs=d&&d.v||[],f=fact(d,sel),s=latest(d),r=real(d,sel);
+  const ticks='<div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>';
+  let h=`<h2>${esc(fmtD(sel))}${sel===today?' · сьогодні':sel===addD(today,1)?' · завтра':''}</h2>`;
+  if(vs.length||/[01]/.test(f)){
+    const fk=f.split('').filter(c=>c!=='.').length,miss=s?f.split('').filter((c,i)=>c!=='.'&&c!==s[i]&&s[i]!=='2').length:0;
+    h+=`<div class="sum"><div class="fig2"><b>${s?hrs(offH(s)):'—'}</b><span>без світла за графіком</span></div><div class="fig2"><b>${r?hrs(offH(r)):'—'}</b><span>з урахуванням факту</span></div><div class="fig2"><b>${Math.max(vs.length-1,0)}</b><span>змін графіка</span></div><div class="fig2"><b>${fk?Math.round((1-miss/fk)*100)+'%':'—'}</b><span>факт збігся з графіком</span></div></div>`;
+  } else h+=`<p class="mut">На цей день записів ще немає.</p>`;
+  vs.forEach((v,k)=>{const p=k?vs[k-1].s:null;
+    h+=`<div class="ver"><div class="vh"><span><b>${k===vs.length-1?'Чинний графік':'Варіант '+(k+1)}</b> · станом на ${esc(v.at)}${v.upd?' · оновлено на сайті '+esc(v.upd):''} · ${v.src==='shot'?'скріншот':'вручну'}</span><span><button class="btn sm" data-del="${k}">${delArm===sel+k?'Точно видалити?':'Видалити'}</button></span></div>
+    <div class="bar">${segs(v.s)}</div>${p?`<div class="chg">${v.s.split('').map((c,i)=>`<i class="${c!==p[i]?'x':''}"></i>`).join('')}</div>`:''}${ticks}
+    ${p?`<div class="small mut">${diffText(p,v.s)}</div>`:''}${v.note?`<div class="small">${esc(v.note)}</div>`:''}${v.img?`<a href="/_blob/${esc(v.img)}" target="_blank"><img class="thumb" src="/_blob/${esc(v.img)}" alt="скріншот"></a>`:''}</div>`});
+  if(/[01]/.test(f)||(d&&d.ev&&d.ev.length)){
+    h+=`<div class="ver"><div class="vh"><b>Як було насправді</b></div><div class="bar">${segs(f)}</div>${s?`<div class="chg">${f.split('').map((c,i)=>`<i class="${c!=='.'&&c!==s[i]&&s[i]!=='2'?'x':''}"></i>`).join('')}</div>`:''}${ticks}
+    ${(d.ev||[]).slice().sort((a,b)=>a.t<b.t?-1:1).map(e=>`<div class="ev"><b>${esc(e.t)}</b> ${e.v?'світло зникло':'світло дали'} <button class="btn sm" data-dev="${esc(e.t)}">×</button></div>`).join('')}</div>`;
+  }
+  h+=`<div class="btns"><button class="btn pri" data-open="s">${vs.length?'Записати зміну графіка':'Ввести графік'}</button><button class="btn" data-open="f">Позначити факт</button></div>`;
+  if(ed)h+=editorHtml();
+  $('day').innerHTML=h;
+}
+function diffText(a,b){const on=[],off=[];let i=0;while(i<48){if(a[i]!==b[i]){let j=i;while(j<48&&a[j]!==b[j]&&b[j]===b[i])j++;(b[i]==='0'?on:off).push(st(i)+'–'+st(j));i=j}else i++}
+  return [on.length?'світло додали: '+on.join(', '):'',off.length?'відключення додали: '+off.join(', '):''].filter(Boolean).join(' · ')}
+
+/* ---------- editor ---------- */
+function openEd(mode,draft,extra){
+  const d=days[sel],s=latest(d);
+  ed=Object.assign({mode,d:(draft||(mode==='s'?(s||'0'.repeat(48)):(d?d.f:'.'.repeat(48)))).split(''),src:'manual',at:hhmm(),upd:'',note:'',paint:mode==='s'?'1':'1'},extra||{});
+  renderDay();$('day').querySelector('.ed')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function editorHtml(){
+  const S=ed.mode==='s';
+  const pal=S?[['0','Світло є'],['1','Немає'],['2','Можливе']]:[['0','Світло було'],['1','Не було'],['.','Не знаю']];
+  const opts=Array.from({length:49},(_,i)=>`<option value="${i}">${st(i)}</option>`).join('');
+  return `<div class="ed"><h3>${S?'Новий варіант графіка':'Факт за день'}${ed.src==='shot'?' · з скріншота':''}</h3>
+  <p class="small mut">${S?'Виберіть пензель і торкніться або проведіть по півгодинах. Попередні варіанти залишаться в історії.':'Позначте, коли світло справді було. Факт має перевагу над графіком у статистиці й прогнозі.'}</p>
+  <div class="tabs pal">${pal.map(([v,l])=>`<button class="btn sm" data-paint="${v}" aria-pressed="${ed.paint===v}"><i class="s${v==='.'?'u':v}" style="width:14px;height:14px;border-radius:3px;display:inline-block"></i>${l}</button>`).join('')}</div>
+  <div class="grid" id="grid">${Array.from({length:24},(_,h)=>`<div class="tile"><div class="h">${pad(h)}</div><div class="hv"><i data-i="${h*2}" class="s${ed.d[h*2]==='.'?'u':ed.d[h*2]}"></i><i data-i="${h*2+1}" class="s${ed.d[h*2+1]==='.'?'u':ed.d[h*2+1]}"></i></div></div>`).join('')}</div>
+  <div class="row"><label class="f">З<select id="rA">${opts}</select></label><label class="f">До<select id="rB">${opts.replace('value="48"','value="48" selected')}</select></label><button class="btn sm" id="rGo">Заповнити пензлем</button></div>
+  ${S?`<div class="row"><label class="f">Станом на<input type="time" id="eAt" value="${esc(ed.at)}"></label><label class="f">Оновлено на сайті<input type="text" id="eUpd" value="${esc(ed.upd)}" placeholder="08:16" style="min-width:6em;width:7em"></label><label class="f" style="flex:1 1 14em">Примітка<input type="text" id="eNote" value="${esc(ed.note)}" placeholder="напр. о 7:00 обіцяли світло 9–11:30"></label></div>`:''}
+  <div class="btns"><button class="btn pri" id="eSave">Зберегти</button><button class="btn" id="eCancel">Скасувати</button></div></div>`;
+}
+let painting=false;
+function paintAt(x,y){const t=document.elementFromPoint(x,y);const i=t&&t.dataset&&t.dataset.i;if(i==null||!ed)return;ed.d[+i]=ed.paint;t.className='s'+(ed.paint==='.'?'u':ed.paint)}
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#grid')&&e.target.dataset.i!=null){painting=true;paintAt(e.clientX,e.clientY);e.preventDefault()}});
+document.addEventListener('pointermove',e=>{if(painting)paintAt(e.clientX,e.clientY)});
+document.addEventListener('pointerup',()=>painting=false);document.addEventListener('pointercancel',()=>painting=false);
+
+$('day').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.open){openEd(b.dataset.open);return}
+  if(b.dataset.paint!=null){ed.paint=b.dataset.paint;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(b.dataset.del!=null){const key=sel+b.dataset.del;if(delArm===key){days[sel].v.splice(+b.dataset.del,1);delArm=null;saveDay(sel)}else{delArm=key;renderDay()}return}
+  if(b.dataset.dev){const d=days[sel];d.ev=d.ev.filter(x=>x.t!==b.dataset.dev);saveDay(sel);return}
+  if(b.id==='rGo'){const a=+$('rA').value,z=+$('rB').value;for(let i=Math.min(a,z);i<Math.max(a,z);i++)ed.d[i]=ed.paint;keepFields();renderDay();return}
+  if(b.id==='eCancel'){ed=null;renderDay();return}
+  if(b.id==='eSave'){keepFields();const d=dayOf(sel),s=ed.d.join('');
+    if(ed.mode==='s'){const ls=latest(d);if(ls===s&&!ed.img){msg('Цей варіант збігається з чинним графіком — нічого не змінено.');ed=null;renderDay();return}
+      d.v.push({at:ed.at||hhmm(),upd:ed.upd||'',src:ed.src,s,note:ed.note||'',img:ed.img||'',ts:Date.now()});
+      d.v.sort((a,b)=>(a.at<b.at?-1:a.at>b.at?1:a.ts-b.ts))}
+    else d.f=s;
+    ed=null;saveDay(sel)}
+});
+function keepFields(){if(!ed||ed.mode!=='s')return;ed.at=$('eAt')?.value||ed.at;ed.upd=$('eUpd')?.value||'';ed.note=$('eNote')?.value||''}
+
+/* ---------- quick events ---------- */
+function addEv(v){const d=dayOf(today);d.ev=(d.ev||[]).filter(x=>x.t!==hhmm());d.ev.push({t:hhmm(),v});sel=today;month=today.slice(0,7);saveDay(today);msg(v?'Записано: світло зникло о '+hhmm():'Записано: світло дали о '+hhmm())}
+$('evOff').onclick=()=>addEv(1);$('evOn').onclick=()=>addEv(0);
+
+/* ---------- screenshot ---------- */
+function msg(t,err){$('shotMsg').innerHTML=t?`<div class="note${err?' err':''}">${esc(t)}</div>`:''}
+const PROMPT=`На зображенні — скріншот сторінки «Графік відключень» ДТЕК Київські електромережі. Там таблиця годин 00-01 … 23-24 і клітинка стану біля кожної години.
+Легенда: біла порожня клітинка — світло є ("on"); вся клітинка сіра з перекресленою блискавкою — світла немає всю годину ("off"); сіра лише ВЕРХНЯ половина (знизу біле, жовта блискавка) — світла не буде перші 30 хв ("off1"); сіра лише НИЖНЯ половина (зверху біле) — світла не буде другі 30 хв ("off2"); позначка «можливе відключення» — "maybe".
+Також визнач дату вкладки, виділеної жовтим («на сьогодні» / «на завтра», формат дд.мм.рр), і час останнього оновлення графіка.
+Відповідай лише JSON без пояснень: {"date":"YYYY-MM-DD" або null,"updated":"HH:MM" або null,"hours":[рівно 24 рядки зі значень "on","off","off1","off2","maybe" для годин 00-01 … 23-24]}`;
+$('shot').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  if(!sample){msg('Розпізнавання недоступне в цьому перегляді. Введіть графік вручну.',1);return}
+  $('shotLbl').textContent='Розпізнаю…';msg('Читаю скріншот, зазвичай це займає до хвилини…');
+  let img='';
+  try{
+    const up=assets?assets.upload(file).then(a=>img=a.id).catch(()=>{}):null;
+    const r=await sample.json(PROMPT,{images:[file],modelTier:'default'});
+    await up;
+    const H=r&&r.hours;if(!Array.isArray(H)||H.length!==24)throw{code:'parse',message:'не вдалося прочитати таблицю'};
+    const map={on:'00',off:'11',off1:'10',off2:'01',maybe:'22'};
+    const s=H.map(x=>map[x]||'..').join('').replace(/\./g,'0');
+    const date=/^\d{4}-\d\d-\d\d$/.test(r.date||'')?r.date:sel;
+    sel=date;month=date.slice(0,7);
+    openEd('s',s,{src:'shot',img,upd:r.updated||'',at:hhmm()});
+    renderCal();
+    msg(`Розпізнано графік на ${fmtD(date)}${r.updated?' (оновлено '+r.updated+')':''}. Перевірте клітинки й натисніть «Зберегти».`);
+  }catch(err){msg(err.code==='not_granted'?'Доступ до Claude не надано — введіть графік вручну.':'Не вдалося розпізнати: '+(err.message||err.code||'помилка')+'. Можна ввести вручну.',1)}
+  finally{$('shotLbl').textContent='Додати скріншот графіка'}
+});
+
+/* ---------- forecast ---------- */
+function renderFc(){
+  const tgt=addD(today,1),hist=[];
+  for(let k=0;k<28;k++){const date=addD(tgt,-1-k),d=days[date],r=real(d,date);if(r&&!r.includes('.'))hist.push({date,k:k+1,r,d})}
+  const val=c=>c==='1'?1:c==='2'?.5:0;
+  let h='<h2>Прогноз на '+esc(fmtD(tgt))+'</h2>';
+  if(hist.length<2){$('fc').innerHTML=h+'<p class="mut">Потрібно хоча б два дні з графіком, щоб побудувати прогноз. Записуйте графік щодня — і тут з’явиться ймовірність відключень по годинах.</p>';return}
+  // repeating cycle detection
+  let best=null;
+  for(let L=1;L<=7;L++){let m=0,n=0;hist.forEach(a=>{const b=hist.find(x=>x.k===a.k+L);if(b){m+=a.r.split('').filter((c,i)=>c===b.r[i]).length/48;n++}});if(n>=2&&(!best||m/n>best.m))best={L,m:m/n,n}}
+  const tw=pd(tgt).getDay();
+  const p=Array(48).fill(0);let W=0;
+  hist.forEach(x=>{const w=Math.pow(.85,x.k-1)*(pd(x.date).getDay()===tw?1.6:1);W+=w;for(let i=0;i<48;i++)p[i]+=w*val(x.r[i])});
+  for(let i=0;i<48;i++)p[i]/=W;
+  const lagDay=best&&best.m>=.8?hist.find(x=>x.k===best.L):null;
+  if(lagDay)for(let i=0;i<48;i++)p[i]=.6*val(lagDay.r[i])+.4*p[i];
+  const known=latest(days[tgt]);
+  const fs=p.map(x=>x>=.5?'1':'0').join('');
+  const exp=p.reduce((a,x)=>a+x/2,0);
+  const chDays=hist.filter(x=>x.d.v&&x.d.v.length>1);
+  const chSlots=Array(48).fill(0);chDays.forEach(x=>{const v=x.d.v;for(let i=0;i<48;i++)if(v.some(q=>q.s[i]!==v[v.length-1].s[i]))chSlots[i]++});
+  const fd=hist.filter(x=>/[01]/.test(fact(x.d,x.date))&&latest(x.d));
+  let agree=0,tot=0;fd.forEach(x=>{const f=fact(x.d,x.date),s=latest(x.d);for(let i=0;i<48;i++)if(f[i]!=='.'&&s[i]!=='2'){tot++;if(f[i]===s[i])agree++}});
+  h+=`<div class="fcGrid"><div>
+   <p class="mut" style="margin-top:6px">Ймовірність відключення по півгодинах, з ${hist.length} попередніх днів (свіжіші та той самий день тижня важать більше).</p>
+   <div class="fcBars">${p.map((x,i)=>`<i class="${x<.5?'lo':''}" style="height:${Math.max(x*100,1)}%" title="${st(i)}–${st(i+1)}: ${Math.round(x*100)}%"></i>`).join('')}</div>
+   <div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+   <div style="margin-top:14px"><b>Ймовірно без світла:</b> ${windows(fs).join(', ')||'відключень не очікується'}</div>
+   ${known?`<div class="note">Графік на завтра вже записано: без світла ${esc(windows(known).join(', ')||'—')}. ${known.split('').filter((c,i)=>(c==='1')!==(fs[i]==='1')).length>4?'Він помітно відрізняється від звичного — можливі зміни.':'Він збігається зі звичною картиною.'}</div>`:''}
+  </div><div>
+   <div class="sum" style="margin-top:6px"><div class="fig2"><b>≈ ${hrs(exp)}</b><span>очікувано без світла</span></div>
+   <div class="fig2"><b>${chDays.length} з ${hist.length}</b><span>днів графік змінювали</span></div>
+   <div class="fig2"><b>${tot?Math.round(agree/tot*100)+'%':'—'}</b><span>точність графіка за фактом</span></div></div>
+   ${lagDay?`<p class="small">Графік повторюється з кроком <b>${best.L} ${best.L===1?'день':best.L<5?'дні':'днів'}</b> (збіг ${Math.round(best.m*100)}%), тож прогноз спирається насамперед на ${esc(fmtD(lagDay.date))}.</p>`:`<p class="small mut">Чіткого циклу поки не видно — прогноз за зваженим середнім.</p>`}
+   ${chDays.length?`<p class="small mut">Найчастіше переносять: ${windows(chSlots.map(c=>c>=Math.max(1,chDays.length/2)?'1':'0').join('')).join(', ')||'по-різному'}.</p>`:''}
+  </div></div>`;
+  $('fc').innerHTML=h;
+}
+
+/* ---------- wiring ---------- */
+$('cal').addEventListener('click',e=>{const c=e.target.closest('[data-d]');if(!c)return;sel=c.dataset.d;ed=null;delArm=null;renderCal();renderDay()});
+$('prevM').onclick=()=>{const d=pd(month+'-01');d.setMonth(d.getMonth()-1);month=ds(d).slice(0,7);renderCal()};
+$('nextM').onclick=()=>{const d=pd(month+'-01');d.setMonth(d.getMonth()+1);month=ds(d).slice(0,7);renderCal()};
+$('addrBtn').onclick=()=>{const f=$('addrForm');f.hidden=!f.hidden;$('addrIn').value=cfg.addr||'';$('qIn').value=cfg.q||''};
+$('addrForm').addEventListener('submit',e=>{e.preventDefault();cfg={addr:$('addrIn').value.trim(),q:$('qIn').value.trim()};$('addrForm').hidden=true;saveCfg()});
+function renderAll(){renderHead();renderDial();renderCal();renderDay();renderFc()}
+const dialRO=new ResizeObserver(()=>renderDial());dialRO.observe($('dial'));
+setInterval(()=>{const t=ds(new Date());if(t!==today){today=t}renderDial()},60000);
+
+lsLoad();renderAll();
+(async()=>{
+  if(!window.claude)return;
+  const[dbx,ax,sx]=await Promise.all([claude.use('db'),claude.use('assets'),claude.use('sample')]);
+  assets=ax;sample=sx;
+  if(!sample)$('shotLbl').title='Розпізнавання скріншотів недоступне тут';
+  if(dbx){db=dbx;let first=true;const t=setTimeout(()=>{if(first)$('store').textContent='Не вдалося завантажити записи — показую локальні'},10000);
+    db.collection('days').onSnapshot(snap=>{clearTimeout(t);
+      const local=first?days:null;days={};snap.docs.forEach(x=>{days[x.id]=x.data()});
+      if(first&&local){Object.keys(local).forEach(k=>{if(!days[k]&&local[k].v&&local[k].v.length){days[k]=local[k];db.doc('days/'+k).set(local[k]).catch(()=>{})}})}
+      first=false;if(!ed)renderAll();else{renderHead();renderDial();renderCal();renderFc()}
+    },err=>{clearTimeout(t);$('store').textContent='Помилка сховища: '+(err.message||err.code)});
+    db.doc('config/main').get().then(s=>{if(s.exists){cfg=s.data()||{};renderHead()}}).catch(()=>{});
+  }
+  renderHead();
+})();
+}
+</script>
