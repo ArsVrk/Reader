@@ -103,7 +103,7 @@ label.f input{width:100%}
     <div class="mut" id="nowClock"></div><div class="nowState" id="nowState">…</div>
     <div class="nowNext" id="nowNext"></div>
     <div class="legend"><span style="--c:var(--on)">світло є</span><span style="--c:var(--off)">немає</span><span style="--c:var(--maybe)">можливе</span><span style="--c:var(--unk)">невідомо</span></div>
-    <div class="small mut">Циферблат на 12 годин: зовнішнє кільце — останній графік, внутрішнє — як було насправді. Перемикач під ним — перша чи друга половина доби.</div>
+    <div class="small mut">Циферблат на 12 годин: зовнішнє кільце — останній графік, внутрішнє — як було насправді. Перемикач під ним — перша чи друга половина доби; те, що вже минуло, притьмарене.</div>
     <div class="btns">
       <label class="btn y" for="shot" id="shotLbl">Додати скріншот графіка</label>
       <input type="file" id="shot" accept="image/*" hidden>
@@ -198,8 +198,11 @@ function renderDial(){
   let g='';
   const ring=(str,r,w)=>runs(str).flatMap(x=>{const out=[];for(let a=x.a;a<x.b;a+=12)out.push({v:x.v,a,b:Math.min(x.b,a+12)});return out}).forEach(x=>{g+=`<path d="${arc(r,x.a,x.b)}" fill="none" stroke="${COL[x.v]}" stroke-width="${w}"/>`});
   const sub=str=>str.slice(o,o+24);
-  ring(sub(s||'.'.repeat(48)),R1-w1/2,w1);ring(sub(f),R2-w2/2,w2);
+  const past=H===cur?nowSlot()-o:(H<cur?24:0);
+    ring(sub(s||'.'.repeat(48)),R1-w1/2,w1);ring(sub(f),R2-w2/2,w2);
+  for(let i=0;i<past;i++){g+=`<path d="${arc(R1-w1/2,i,i+1)}" fill="none" stroke="var(--bg)" stroke-opacity=".6" stroke-width="${w1}"/><path d="${arc(R2-w2/2,i,i+1)}" fill="none" stroke="var(--bg)" stroke-opacity=".6" stroke-width="${w2}"/>`}
   for(let i=0;i<24;i++){const t=ang(i);g+=`<line x1="${c+(R1-w1)*Math.sin(t)}" y1="${c-(R1-w1)*Math.cos(t)}" x2="${c+R1*Math.sin(t)}" y2="${c-R1*Math.cos(t)}" stroke="var(--bg)" stroke-width="${i%2?1:2.5}"/>`}
+  g+=`<text x="${c}" y="${c-(R2-w2-W*.06)+26}" text-anchor="middle" font-size="13" fill="var(--mut)">${H?'полудень':'північ'}</text>`;
   for(let h=0;h<12;h++){const t=ang(h*2),r=R2-w2-W*.06,lab=h===0?'12':String(h);g+=`<text x="${c+r*Math.sin(t)}" y="${c-r*Math.cos(t)+6}" text-anchor="middle" font-size="${h%3?14:18}" font-weight="${h%3?400:600}" fill="${h%3?'var(--mut)':'var(--ink)'}">${lab}</text>`}
   if(H===cur){const m=n.getMinutes(),th=((n.getHours()%12)+m/60)/12*2*Math.PI,tm=m/60*2*Math.PI,L1=R2-w2-W*.13,L2=R2-w2-4;
     g+=`<line x1="${c}" y1="${c}" x2="${c+L2*Math.sin(tm)}" y2="${c-L2*Math.cos(tm)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><line x1="${c}" y1="${c}" x2="${c+L1*Math.sin(th)}" y2="${c-L1*Math.cos(th)}" stroke="var(--chg)" stroke-width="6" stroke-linecap="round"/><circle cx="${c}" cy="${c}" r="6" fill="var(--chg)"/>`}
