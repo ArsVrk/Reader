@@ -49,6 +49,32 @@ h1{font-size:clamp(30px,5vw,44px)}h2{font-size:24px}h3{font-size:17px}
 .cm .c{color:var(--chg);font-weight:600}
 .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--unk)}
 .bar i{flex:1}
+.bar{position:relative;height:28px}
+.bar i:nth-child(2n+1){box-shadow:inset 1px 0 color-mix(in srgb,var(--bg) 45%,transparent)}
+.bar i:nth-child(6n+1){box-shadow:inset 2px 0 var(--bg)}
+.bar i:first-child{box-shadow:none}
+.nowm{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--chg);border-radius:2px}
+.tk{position:relative;height:20px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:2px}
+.tk span{position:absolute;transform:translateX(-50%)}.tk span:first-child{transform:none}.tk span:last-child{transform:translateX(-100%)}
+.card{background:var(--panel);border-radius:16px;padding:14px 14px 12px;margin-top:14px}
+.card .vh,.ver .vh{margin-bottom:0;flex-wrap:nowrap}
+.card .bar{margin-top:10px}
+.acts{display:flex;gap:14px;white-space:nowrap}
+.lnk{background:none;border:0;padding:4px 0;font:500 14px "Golos Text",sans-serif;color:var(--mut);text-decoration:underline;cursor:pointer;min-height:32px}
+.lnk:hover{color:var(--ink)}
+.wins{display:grid;grid-template-columns:4.1em minmax(0,1fr);gap:6px;align-items:start;margin-top:8px}
+.cl{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:520px){.wins{grid-template-columns:minmax(0,1fr);gap:3px}.wl{padding-top:0}}
+.wl{font-size:14px;color:var(--mut);padding-top:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:7px;padding:3px 6px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip small{font-weight:400;opacity:.75;font-size:11px}
+.chip.on{background:var(--on);color:var(--onInk)}.chip.off{background:var(--off);color:#fff}.chip.mb{background:var(--maybe);color:#1a1600}
+.chip.ev{background:var(--bg);border:1px solid var(--line);font-weight:500}.chip.ev .lnk{min-height:0;padding:0 2px;text-decoration:none;font-size:16px}
+.chgnote{margin-top:10px;font-size:14px;border-left:3px solid var(--chg);padding-left:8px}
+details.hist{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:0 14px}
+details.hist summary{cursor:pointer;padding:12px 0;font-weight:600;min-height:44px}
+details.hist .ver:last-child{padding-bottom:14px}
+
 .s0{background:var(--on)}.s1{background:var(--off)}.s2{background:var(--maybe)}.su{background:var(--unk)}
 .chg{display:flex;height:4px;margin-top:2px}.chg i{flex:1}.chg .x{background:var(--chg)}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:2px}
@@ -178,6 +204,7 @@ function fact(d,date){
 const real=(d,date)=>{const s=latest(d),f=fact(d,date);if(!s&&!/[01]/.test(f))return null;return f.split('').map((c,i)=>c!=='.'?c:(s?s[i]:'.')).join('')};
 const offH=s=>s?s.split('').reduce((a,c)=>a+(c==='1'?.5:c==='2'?.25:0),0):0;
 function runs(s){const r=[];for(let i=0;i<48;i++){const c=s[i];if(r.length&&r[r.length-1].v===c)r[r.length-1].b=i+1;else r.push({v:c,a:i,b:i+1})}return r}
+const TK='<div class="tk">'+[0,3,6,9,12,15,18,21,24].map(h=>`<span style="left:${h/24*100}%">${pad(h)}</span>`).join('')+'</div>';
 const segs=s=>s.split('').map(c=>`<i class="s${c==='.'?'u':c}"></i>`).join('');
 const COL={'0':'var(--on)','1':'var(--off)','2':'var(--maybe)','.':'var(--unk)'};
 const grad=s=>'linear-gradient(90deg,'+runs(s).map(r=>`${COL[r.v]} ${r.a/48*100}% ${r.b/48*100}%`).join(',')+')';
@@ -236,19 +263,37 @@ function renderCal(){
 /* ---------- day ---------- */
 function renderDay(){
   const d=days[sel],vs=d&&d.v||[],f=fact(d,sel),s=latest(d),r=real(d,sel);
-  const ticks='<div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>';
   let h=`<h2>${esc(fmtD(sel))}${sel===today?' · сьогодні':sel===addD(today,1)?' · завтра':''}</h2>`;
   if(vs.length||/[01]/.test(f)){
     const fk=f.split('').filter(c=>c!=='.').length,miss=s?f.split('').filter((c,i)=>c!=='.'&&c!==s[i]&&s[i]!=='2').length:0;
     h+=`<div class="sum"><div class="fig2"><b>${s?hrs(offH(s)):'—'}</b><span>без світла за графіком</span></div><div class="fig2"><b>${r?hrs(offH(r)):'—'}</b><span>з урахуванням факту</span></div><div class="fig2"><b>${Math.max(vs.length-1,0)}</b><span>змін графіка</span></div><div class="fig2"><b>${fk?Math.round((1-miss/fk)*100)+'%':'—'}</b><span>факт збігся з графіком</span></div></div>`;
   } else h+=`<p class="mut">На цей день записів ще немає.</p>`;
-  vs.forEach((v,k)=>{const p=k?vs[k-1].s:null;
-    h+=`<div class="ver"><div class="vh"><span><b>${k===vs.length-1?'Чинний графік':'Варіант '+(k+1)}</b> · станом на ${esc(fmtAt(v,sel))}${v.upd?' · оновлено на сайті '+esc(v.upd):''} · ${v.src==='shot'?'скріншот':'вручну'}</span><span><button class="btn sm" data-del="${k}">${delArm===sel+k?'Точно видалити?':'Видалити'}</button></span></div>
-    <div class="bar">${segs(v.s)}</div>${p?`<div class="chg">${v.s.split('').map((c,i)=>`<i class="${c!==p[i]?'x':''}"></i>`).join('')}</div>`:''}${ticks}
-    ${p?`<div class="small mut">${diffText(p,v.s)}</div>`:''}${v.note?`<div class="small">${esc(v.note)}</div>`:''}${v.img?`<a href="/_blob/${esc(v.img)}" target="_blank"><img class="thumb" src="/_blob/${esc(v.img)}" alt="скріншот"></a>`:''}</div>`});
+  const nowPct=sel===today?((new Date().getHours()*60+new Date().getMinutes())/1440*100):null;
+  const barH=str=>`<div class="bar">${segs(str)}${nowPct!=null?`<b class="nowm" style="left:${nowPct}%"></b>`:''}</div>${TK}`;
+  const dur=r=>hrs((r.b-r.a)/2);
+  const chips=(str,v,cls,endNow)=>runs(str).filter(r=>r.v===v).map(r=>`<span class="chip ${cls}">${st(r.a)}–${endNow&&r.b===nowSlot()+1&&sel===today?'зараз':st(r.b)} <small>${dur(r)}</small></span>`).join('');
+  const delB=k=>`<button class="lnk" data-del="${k}">${delArm===sel+k?'Точно видалити?':'Видалити'}</button>`;
+  const meta=v=>`станом на ${esc(fmtAt(v,sel))} · ${v.src==='shot'?'скріншот':'вручну'}${v.upd?' (сайт '+esc(v.upd)+')':''}`;
+  const shot=v=>v.img?`<a href="/_blob/${esc(v.img)}" target="_blank" class="lnk">Скріншот</a>`:'';
+  if(vs.length){const k=vs.length-1,v=vs[k],p=k?vs[k-1].s:null;
+    h+=`<div class="card"><div class="vh"><b>Чинний графік</b><span class="acts">${shot(v)}${delB(k)}</span></div><div class="small mut">${meta(v)}</div>
+    ${barH(v.s)}
+    <div class="wins"><span class="wl">Світло</span><div class="cl">${chips(v.s,'0','on')||'<span class="mut small">немає</span>'}</div></div>
+    <div class="wins"><span class="wl">Немає</span><div class="cl">${chips(v.s,'1','off')||'<span class="mut small">—</span>'}</div></div>
+    ${v.s.includes('2')?`<div class="wins"><span class="wl">Можливо</span><div class="cl">${chips(v.s,'2','mb')}</div></div>`:''}
+    ${p?`<div class="chgnote">Остання зміна: ${diffText(p,v.s)}</div>`:''}${v.note?`<div class="small">${esc(v.note)}</div>`:''}</div>`;
+    if(k>0){h+=`<details class="hist"><summary>Історія графіка за день — ще ${k} ${k===1?'варіант':k<5?'варіанти':'варіантів'}</summary>`;
+      for(let j=k-1;j>=0;j--){const w=vs[j],q=j?vs[j-1].s:null;
+        h+=`<div class="ver"><div class="vh"><b>Варіант ${j+1}</b><span class="acts">${shot(w)}${delB(j)}</span></div><div class="small mut">${meta(w)}</div>${barH(w.s)}
+        <div class="wins"><span class="wl">Світло</span><div class="cl">${chips(w.s,'0','on')||'<span class="mut small">немає</span>'}</div></div>
+        ${q?`<div class="small mut">Зміна: ${diffText(q,w.s)}</div>`:''}${w.note?`<div class="small">${esc(w.note)}</div>`:''}</div>`}
+      h+='</details>'}
+  }
   if(/[01]/.test(f)||(d&&d.ev&&d.ev.length)){
-    h+=`<div class="ver"><div class="vh"><b>Як було насправді</b></div><div class="bar">${segs(f)}</div>${s?`<div class="chg">${f.split('').map((c,i)=>`<i class="${c!=='.'&&c!==s[i]&&s[i]!=='2'?'x':''}"></i>`).join('')}</div>`:''}${ticks}
-    ${(d.ev||[]).slice().sort((a,b)=>a.t<b.t?-1:1).map(e=>`<div class="ev"><b>${esc(e.t)}</b> ${e.v?'світло зникло':'світло дали'} <button class="btn sm" data-dev="${esc(e.t)}">×</button></div>`).join('')}</div>`;
+    h+=`<div class="card"><div class="vh"><b>Як було насправді</b></div>${barH(f)}
+    <div class="wins"><span class="wl">Було</span><div class="cl">${chips(f,'0','on',1)||'<span class="mut small">—</span>'}</div></div>
+    <div class="wins"><span class="wl">Не було</span><div class="cl">${chips(f,'1','off',1)||'<span class="mut small">—</span>'}</div></div>
+    ${(d.ev||[]).length?`<div class="wins"><span class="wl">Події</span><div class="cl">${(d.ev||[]).slice().sort((a,b)=>a.t<b.t?-1:1).map(e=>`<span class="chip ev">${esc(e.t)} ${e.v?'зникло':'дали'} <button class="lnk" data-dev="${esc(e.t)}" aria-label="Видалити подію">×</button></span>`).join('')}</div></div>`:''}</div>`;
   }
   h+=`<div class="btns"><button class="btn pri" data-open="s">${vs.length?'Записати зміну графіка':'Ввести графік'}</button><button class="btn" data-open="f">Позначити факт</button></div>`;
   if(ed)h+=editorHtml();
