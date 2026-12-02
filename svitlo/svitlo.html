@@ -150,6 +150,7 @@ let today=ds(new Date()),sel=today,month=today.slice(0,7);
 let ed=null; // {mode:'s'|'f', d:[48], src, img, upd, at, note, paint}
 let delArm=null;
 
+window.addEventListener('error',e=>msg('Помилка: '+(e.message||'невідома')+'. Спробуйте оновити сторінку.',1));
 /* ---------- storage ---------- */
 const LS='svitlo-v1';
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');days=o.days||{};cfg=o.cfg||{}}catch(e){}}
@@ -298,7 +299,7 @@ $('day').addEventListener('click',e=>{
 function keepFields(){if(!ed||ed.mode!=='s')return;ed.at=$('eAt')?.value||ed.at;ed.upd=$('eUpd')?.value||'';ed.note=$('eNote')?.value||''}
 
 /* ---------- quick events ---------- */
-function addEv(v){const d=dayOf(today);d.ev=(d.ev||[]).filter(x=>x.t!==hhmm());d.ev.push({t:hhmm(),v});sel=today;month=today.slice(0,7);saveDay(today);msg(v?'Записано: світло зникло о '+hhmm():'Записано: світло дали о '+hhmm())}
+async function addEv(v){const t=hhmm(),d=dayOf(today);d.ev=(d.ev||[]).filter(x=>x.t!==t);d.ev.push({t,v});sel=today;month=today.slice(0,7);msg('Зберігаю…');await saveDay(today);if(!$('shotMsg').querySelector('.err'))msg(v?'Записано: світло зникло о '+t:'Записано: світло дали о '+t)}
 document.querySelectorAll('[data-half]').forEach(b=>b.onclick=()=>{half=+b.dataset.half;renderDial()});
 $('evOff').onclick=()=>addEv(1);$('evOn').onclick=()=>addEv(0);
 
@@ -387,11 +388,11 @@ lsLoad();renderAll();
   if(!sample)$('shotLbl').title='Розпізнавання скріншотів недоступне тут';
   if(dbx){db=dbx;let first=true;const t=setTimeout(()=>{if(first)$('store').textContent='Не вдалося завантажити записи — показую локальні'},10000);
     db.collection('days').onSnapshot(snap=>{clearTimeout(t);
-      const local=first?days:null;days={};snap.docs.forEach(x=>{days[x.id]=x.data()});
+      const local=first?days:null;days={};snap.docs.forEach(x=>{try{days[x.id]=JSON.parse(JSON.stringify(x.data()))}catch(e){}});
       if(first&&local){Object.keys(local).forEach(k=>{if(!days[k]&&local[k].v&&local[k].v.length){days[k]=local[k];db.doc('days/'+k).set(local[k]).catch(()=>{})}})}
       first=false;if(!ed)renderAll();else{renderHead();renderDial();renderCal();renderFc()}
     },err=>{clearTimeout(t);$('store').textContent='Помилка сховища: '+(err.message||err.code)});
-    db.doc('config/main').get().then(s=>{if(s.exists){cfg=s.data()||{};renderHead()}}).catch(()=>{});
+    db.doc('config/main').get().then(s=>{if(s.exists){cfg=JSON.parse(JSON.stringify(s.data()||{}));renderHead()}}).catch(()=>{});
   }
   renderHead();
 })();
