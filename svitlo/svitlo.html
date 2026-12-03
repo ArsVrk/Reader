@@ -137,6 +137,7 @@ label.f input{width:100%}
       <button class="btn" id="evOff">Світло зникло зараз</button>
       <button class="btn" id="evOn">Світло дали зараз</button>
     </div>
+    <p class="small mut" style="margin:8px 0 0">Позначка «зникло/дали» діє лише до найближчої зміни за графіком (а якщо суперечить графіку — щонайбільше 2 години). Далі знову показується графік, тож забута позначка вночі не зіпсує стан уранці.</p>
     <div id="shotMsg"></div>
   </div>
 </div></section>
@@ -199,7 +200,10 @@ function fact(d,date){
   const end=date===today?nowSlot()+1:(date<today?48:0);
   ev.forEach((e,k)=>{const[h,m]=e.t.split(':').map(Number);const a=h*2+(m>=30?1:0);
     const b=k+1<ev.length?(()=>{const[h2,m2]=ev[k+1].t.split(':').map(Number);return h2*2+(m2>=30?1:0)})():end;
-    for(let i=a;i<Math.max(b,a+1)&&i<48;i++)if(out[i]==='.')out[i]=String(e.v)});
+    // a mark is trusted only until the next scheduled change (or 2 h if it contradicts the schedule), then the schedule takes over again
+    const sc=latest(d);let lim=a+4;
+    if(sc){let j=a+1;while(j<48&&sc[j]===sc[a])j++;const agrees=sc[a]==='2'||sc[a]===String(e.v);lim=agrees?j:Math.min(j,a+4)}
+    for(let i=a;i<Math.max(Math.min(b,lim),a+1)&&i<48;i++)if(out[i]==='.')out[i]=String(e.v)});
   return out.join('');
 }
 const real=(d,date)=>{const s=latest(d),f=fact(d,date);if(!s&&!/[01]/.test(f))return null;return f.split('').map((c,i)=>c!=='.'?c:(s?s[i]:'.')).join('')};
@@ -240,13 +244,13 @@ function renderDial(){
   // status
   const r=real(d,today),i=nowSlot();
   if(!r){$('nowState').textContent='Немає графіка на сьогодні';$('nowNext').textContent='Додайте скріншот або введіть вручну нижче.';return}
-  const v=r[i],lbl={'0':'Зараз світло є','1':'Зараз світла немає','2':'Зараз можливе відключення','.':'Стан невідомий'}[v];
+  const v=r[i],fx=f[i]!=='.'&&s&&f[i]!==s[i],lbl={'0':'Зараз світло є','1':'Зараз світла немає','2':'Зараз можливе відключення','.':'Стан невідомий'}[v]+(fx?'*':'');
   let j=i+1;while(j<48&&r[j]===v)j++;
   const tm=days[addD(today,1)],r2=latest(tm);
   let nx='';
   if(j<48)nx=(r[j]==='1'?'Вимкнуть о ':r[j]==='0'?'Увімкнуть о ':'Далі невідомо з ')+st(j);
   else{let k=0;if(r2){while(k<48&&r2[k]===v)k++;nx=k<48?((r2[k]==='1'?'Вимкнуть завтра о ':'Увімкнуть завтра о ')+st(k)):'Так до кінця завтрашнього дня'}else nx='Так до кінця доби'}
-  $('nowState').textContent=lbl;$('nowNext').textContent=nx+(s?` · за графіком без світла ${hrs(offH(s))} сьогодні`:'');
+  $('nowState').textContent=lbl;$('nowNext').textContent=(fx?'* за вашою позначкою, графік каже інакше. ':'')+nx+(s?` · за графіком без світла ${hrs(offH(s))} сьогодні`:'');
 }
 
 /* ---------- calendar ---------- */
